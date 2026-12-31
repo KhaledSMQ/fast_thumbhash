@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:fast_thumbhash/fast_thumbhash.dart';
 import 'package:flutter/painting.dart';
@@ -211,6 +212,22 @@ void main() {
   });
 
   group('PNG Encoding', () {
+    test('Flutter decodes PNGs with and without alpha', () async {
+      for (final encoded in [
+        '3OcRJYB4d3h/iIeHeEh3eIhw+j3A',
+        '3OiFBQAziIWCjHn3aGpwZ/moB8iHeHR6Zw==',
+      ]) {
+        final hash = ThumbHash.fromBase64(encoded);
+        final codec = await ui.instantiateImageCodec(hash.toPngBytes());
+        addTearDown(codec.dispose);
+        final frame = await codec.getNextFrame();
+        addTearDown(frame.image.dispose);
+
+        expect(frame.image.width, hash.toRGBA().width);
+        expect(frame.image.height, hash.toRGBA().height);
+      }
+    });
+
     test('produces valid PNG signature', () {
       const base64Hash = '3OcRJYB4d3h/iIeHeEh3eIhw+j3A';
       final hash = base64.decode(base64Hash);
